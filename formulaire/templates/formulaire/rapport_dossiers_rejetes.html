@@ -132,14 +132,14 @@ Rapport des dossiers rejetés - PADISAM
 
             <h5>Liste des dossiers rejetés</h5>
 
-            <button onclick="window.print()"
+            <button type="button" onclick="imprimerRapportRejets()"
                     class="btn btn-outline-danger no-print">
                 Imprimer / PDF
             </button>
 
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" id="table-rejets-global">
 
             <table class="table table-bordered
                           table-hover rapport-table">
@@ -180,7 +180,7 @@ Rapport des dossiers rejetés - PADISAM
                             </span>
                         </td>
 
-                        <td class="motif-general">{{ ligne.motif_general }}</td>
+                        <td class="motif-general" dir="auto">{{ ligne.motif_general }}</td>
 
                         <td class="no-print">
                             <button type="button"
@@ -240,7 +240,9 @@ Rapport des dossiers rejetés - PADISAM
 
                 <div class="modal-body">
 
-                    <h5>{{ ligne.intitule }}</h5>
+                    <h5 dir="auto">{{ ligne.intitule }}</h5>
+                    <p><strong>Wilaya :</strong> {{ ligne.wilaya }}</p>
+                    <p><strong>Décision du comité :</strong> Rejeté</p>
 
                     <p>
                         <strong>Paysage :</strong>
@@ -281,7 +283,7 @@ Rapport des dossiers rejetés - PADISAM
                     <div class="alert alert-warning">
                         <strong>Motif général du rejet</strong>
 
-                        <div class="motif-general">{{ ligne.motif_general }}</div>
+                        <div class="motif-general" dir="auto">{{ ligne.motif_general }}</div>
                     </div>
 
                     <h5 class="mt-4">
@@ -338,7 +340,7 @@ Rapport des dossiers rejetés - PADISAM
 
                                     </td>
 
-                                    <td class="motif-general">{{ c.motif_comite|default:"Non renseigné" }}</td>
+                                    <td class="motif-general" dir="auto">{{ c.motif_comite|default:"Non renseigné" }}</td>
 
                                 </tr>
 
@@ -362,6 +364,10 @@ Rapport des dossiers rejetés - PADISAM
                 </div>
 
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-success"
+                            onclick="imprimerDetailRejet(this)">
+                        Imprimer le détail / PDF
+                    </button>
 
                     <button type="button"
                             class="btn btn-secondary"
@@ -381,4 +387,90 @@ Rapport des dossiers rejetés - PADISAM
 
 </div>
 
+
+<script>
+(function () {
+    function imprimer(contenu, titre, orientation) {
+        const fenetre = window.open('', '_blank', 'width=1100,height=800');
+        if (!fenetre) {
+            alert("Autorisez les fenêtres pop-up pour imprimer le rapport.");
+            return;
+        }
+        const doc = fenetre.document;
+        doc.open();
+        doc.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+        <title>Rapport PADISAM</title><style>
+        @page { size: A4 ${orientation}; margin: 12mm; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: #222; font: 10pt Arial, sans-serif; }
+        h1 { font-size: 17pt; color: #23643c; margin: 0 0 8px; }
+        h2 { font-size: 13pt; margin: 14px 0 8px; }
+        h5 { font-size: 12pt; margin: 10px 0; }
+        p { margin: 5px 0; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 10px 0; }
+        th, td { border: 1px solid #999; padding: 5px; text-align: start; vertical-align: top; overflow-wrap: anywhere; white-space: normal; height: auto; }
+        th { background: #e4efe7; color: #173e29; font-weight: bold; }
+        thead { display: table-header-group; }
+        tr { break-inside: avoid; page-break-inside: avoid; }
+        .motif-general { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .table-responsive { overflow: visible; width: 100%; }
+        .alert { margin: 6px 0; padding: 6px; border: 1px solid #ccc; }
+        .alert-warning { border-left: 3px solid #9a7020; }
+        .badge { font-weight: bold; }
+        .text-center { text-align: center; }
+        .global th:nth-child(1) { width: 4%; }
+        .global th:nth-child(2) { width: 10%; }
+        .global th:nth-child(3) { width: 16%; }
+        .global th:nth-child(4) { width: 10%; }
+        .global th:nth-child(5) { width: 13%; }
+        .global th:nth-child(6) { width: 9%; }
+        .global th:nth-child(7) { width: 38%; }
+        .detail th:nth-child(1) { width: 7%; }
+        .detail th:nth-child(2) { width: 32%; }
+        .detail th:nth-child(3) { width: 20%; }
+        .detail th:nth-child(4) { width: 41%; }
+        @media print { .print-control { display: none; } }
+        </style></head><body></body></html>`);
+        doc.close();
+        const entete = doc.createElement('h1');
+        entete.textContent = titre;
+        doc.body.appendChild(entete);
+        const date = doc.createElement('p');
+        date.textContent = 'PADISAM — Date : ' + new Date().toLocaleDateString('fr-FR');
+        doc.body.appendChild(date);
+        doc.body.appendChild(doc.importNode(contenu, true));
+        const bouton = doc.createElement('button');
+        bouton.className = 'print-control';
+        bouton.textContent = 'Imprimer / Enregistrer en PDF';
+        bouton.onclick = function () { fenetre.print(); };
+        doc.body.insertBefore(bouton, doc.body.firstChild);
+        fenetre.focus();
+        if (doc.fonts && doc.fonts.ready) {
+            doc.fonts.ready.then(function () { fenetre.print(); });
+        } else { fenetre.print(); }
+    }
+    window.imprimerRapportRejets = function () {
+        const contenu = document.createElement('div');
+        contenu.className = 'global';
+        const select = document.querySelector('select[name="paysage"]');
+        const info = document.createElement('p');
+        info.textContent = 'Paysage / ZOCA : ' + (select.querySelector("option[selected]") ? select.querySelector("option[selected]").textContent.trim().replace(/\s+/g, ' ') : 'Tous les paysages');
+        contenu.appendChild(info);
+        contenu.appendChild(document.querySelector('.stat-rejet').cloneNode(true));
+        const tableau = document.getElementById('table-rejets-global').cloneNode(true);
+        tableau.removeAttribute('id');
+        tableau.querySelectorAll('.no-print').forEach(function (el) { el.remove(); });
+        tableau.querySelectorAll('td[colspan="8"]').forEach(function (el) { el.colSpan = 7; });
+        contenu.appendChild(tableau);
+        imprimer(contenu, 'Rapport des dossiers rejetés', 'landscape');
+    };
+    window.imprimerDetailRejet = function (bouton) {
+        const modal = bouton.closest('.modal');
+        const contenu = modal.querySelector('.modal-body').cloneNode(true);
+        contenu.classList.add('detail');
+        const titre = modal.querySelector('.modal-title').textContent.trim().replace(/\s+/g, ' ');
+        imprimer(contenu, titre, 'portrait');
+    };
+})();
+</script>
 {% endblock %}
