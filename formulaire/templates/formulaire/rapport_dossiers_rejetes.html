@@ -1,0 +1,384 @@
+
+{% extends 'formulaire/base.html' %}
+
+{% block title %}
+Rapport des dossiers rejetés - PADISAM
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rapport-header {
+        background: linear-gradient(
+            135deg, #5dbb63, #4cae55
+        );
+        color: white;
+        padding: 24px;
+        border-radius: 14px;
+        margin-bottom: 24px;
+    }
+
+    .rapport-card {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .rapport-table th {
+        background: #5dbb63;
+        color: white;
+        vertical-align: middle;
+    }
+
+    .rapport-table td {
+        vertical-align: middle;
+        font-size: 13px;
+    }
+
+    .motif-general {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .stat-rejet {
+        background: #fee2e2;
+        color: #991b1b;
+        padding: 18px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+
+    @media print {
+        .no-print, nav, .modal {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-3">
+
+    <div class="rapport-header">
+        <h2>Rapport des dossiers rejetés</h2>
+        <p class="mb-0">
+            Décisions du comité et motifs de rejet
+            par Paysage / ZOCA
+        </p>
+    </div>
+
+    <div class="rapport-card no-print">
+
+        <form method="get">
+            <div class="row align-items-end g-3">
+
+                <div class="col-md-7">
+                    <label class="form-label fw-bold">
+                        Paysage / ZOCA
+                    </label>
+
+                    <select name="paysage"
+                            class="form-select">
+
+                        <option value="">
+                            Tous les paysages
+                        </option>
+
+                        {% for p in paysages_disponibles %}
+                        <option value="{{ p.paysage_id }}"
+                            {% if selected_paysage_id == p.paysage_id|stringformat:"s" %}
+                                selected
+                            {% endif %}>
+
+                            {{ p.paysage__nom }}
+                            - {{ p.wilaya__nom }}
+
+                        </option>
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <button type="submit"
+                            class="btn btn-success w-100">
+                        Générer le rapport
+                    </button>
+                </div>
+
+                <div class="col-md-2">
+                    <a href="{% url 'formulaire:rapport_dossiers_rejetes' %}"
+                       class="btn btn-secondary w-100">
+                        Réinitialiser
+                    </a>
+                </div>
+
+            </div>
+        </form>
+
+    </div>
+
+    <div class="stat-rejet">
+        <h6>Nombre total de dossiers rejetés</h6>
+        <h2 class="mb-0">{{ total_dossiers }}</h2>
+    </div>
+
+    <div class="rapport-card">
+
+        <div class="d-flex justify-content-between
+                    align-items-center mb-3">
+
+            <h5>Liste des dossiers rejetés</h5>
+
+            <button onclick="window.print()"
+                    class="btn btn-outline-danger no-print">
+                Imprimer / PDF
+            </button>
+
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered
+                          table-hover rapport-table">
+
+                <thead>
+                    <tr>
+                        <th>N°</th>
+                        <th>N° réception</th>
+                        <th>Intitulé du sous-projet</th>
+                        <th>Wilaya</th>
+                        <th>Paysage / ZOCA</th>
+                        <th>Note comité /20</th>
+                        <th>Motif général du rejet</th>
+                        <th class="no-print">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for ligne in lignes %}
+
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+
+                        <td>
+                            {{ ligne.numero_reception }}
+                        </td>
+
+                        <td>{{ ligne.intitule }}</td>
+
+                        <td>{{ ligne.wilaya }}</td>
+
+                        <td>{{ ligne.paysage }}</td>
+
+                        <td class="text-center">
+                            <span class="badge bg-danger">
+                                {{ ligne.note_comite }}/20
+                            </span>
+                        </td>
+
+                        <td class="motif-general">{{ ligne.motif_general }}</td>
+
+                        <td class="no-print">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-success"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#detail{{ ligne.sous_projet.id }}">
+                                Détail
+                            </button>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="8"
+                            class="text-center py-4">
+                            Aucun dossier rejeté trouvé.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- Fenêtres de détail -->
+
+    {% for ligne in lignes %}
+
+    <div class="modal fade"
+         id="detail{{ ligne.sous_projet.id }}"
+         tabindex="-1">
+
+        <div class="modal-dialog modal-xl
+                    modal-dialog-scrollable">
+
+            <div class="modal-content">
+
+                <div class="modal-header bg-success text-white">
+
+                    <h5 class="modal-title">
+                        Détail du rejet -
+                        {{ ligne.numero_reception }}
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close btn-close-white"
+                            data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <h5>{{ ligne.intitule }}</h5>
+
+                    <p>
+                        <strong>Paysage :</strong>
+                        {{ ligne.paysage }}
+                    </p>
+
+                    <div class="row mb-3">
+
+                        <div class="col-md-4">
+                            <div class="alert alert-danger">
+                                Note comité :
+                                <strong>
+                                    {{ ligne.note_comite }}/20
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="alert alert-success">
+                                Critères présélectionnés :
+                                <strong>
+                                    {{ ligne.nb_preselectionnes }}
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="alert alert-danger">
+                                Critères rejetés :
+                                <strong>
+                                    {{ ligne.nb_rejetes }}
+                                </strong>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>Motif général du rejet</strong>
+
+                        <div class="motif-general">{{ ligne.motif_general }}</div>
+                    </div>
+
+                    <h5 class="mt-4">
+                        Évaluation détaillée du comité
+                    </h5>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered
+                                      rapport-table">
+
+                            <thead>
+                                <tr>
+                                    <th>N°</th>
+                                    <th>Critère</th>
+                                    <th>Décision du comité</th>
+                                    <th>Motif détaillé</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for c in ligne.criteres %}
+
+                                <tr>
+
+                                    <td>
+                                        {{ c.numero_critere }}
+                                    </td>
+
+                                    <td>{{ c.critere }}</td>
+
+                                    <td>
+
+                                        {% if c.decision_comite == 'rejete' %}
+
+                                        <span class="badge bg-danger">
+                                            Rejeté
+                                        </span>
+
+                                        {% elif c.decision_comite == 'preselectionne' %}
+
+                                        <span class="badge bg-success">
+                                            Présélectionné
+                                        </span>
+
+                                        {% else %}
+
+                                        <span class="badge bg-secondary">
+                                            {{ c.get_decision_comite_display|default:"Non renseigné" }}
+                                        </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <td class="motif-general">{{ c.motif_comite|default:"Non renseigné" }}</td>
+
+                                </tr>
+
+                                {% empty %}
+
+                                <tr>
+                                    <td colspan="4"
+                                        class="text-center">
+                                        Aucun critère enregistré.
+                                    </td>
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Fermer
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

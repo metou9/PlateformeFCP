@@ -6399,3 +6399,124 @@ def admin_historique_preselection(request):
         'formulaire/admin_historique_preselection.html',
         context
     )
+
+@login_required
+def rapport_dossiers_rejetes(request):
+
+    utilisateur = get_current_user(request)
+
+    if not can_view_comite_list(utilisateur):
+        messages.error(
+            request,
+            "Vous n'êtes pas autorisé à consulter ce rapport."
+        )
+        return redirect('formulaire:accueil')
+
+    sous_projets_base = get_accessible_sous_projets(
+        utilisateur
+    )
+
+    paysages_disponibles = (
+        sous_projets_base
+        .exclude(paysage__isnull=True)
+        .values(
+            'paysage_id',
+            'paysage__nom',
+            'wilaya__nom'
+        )
+        .distinct()
+        .order_by(
+            'wilaya__nom',
+            'paysage__nom'
+        )
+    )
+
+    selected_paysage_id = (
+        request.GET.get('paysage') or ''
+    ).strip()
+
+    # Uniquement les dossiers rejetés par le comité
+    sous_projets = sous_projets_base.filter(
+        decision_comite='rejete'
+    )
+
+    # Filtrage par paysage
+    if selected_paysage_id:
+        if selected_paysage_id.isdecimal():
+            sous_projets = sous_projets.filter(
+                paysage_id=selected_paysage_id
+            )
+        else:
+            sous_projets = sous_projets.none()
+
+    sous_projets = (
+        sous_projets
+        .select_related(
+            'wilaya',
+            'moughataa',
+            'commune',
+            'paysage'
+        )
+        .prefetch_related(
+            'resultats_preselection'
+        )
+        .order_by(
+            'paysage__nom',
+            'numero_reception_formulaire',
+            'id'
+        )
+    )
+
+    lignes = []
+
+    for sp in sous_projets:
+
+        criteres = list(
+            sp.resultats_preselection.all()
+        )
+
+        nb_rejetes = sum(
+            1 for c in criteres
+            if c.decision_comite == 'rejete'
+        )
+
+        nb_preselectionnes = sum(
+            1 for c in criteres
+            if c.decision_comite == 'preselectionne'
+        )
+
+        lignes.append({
+            'sous_projet': sp,
+            'numero_reception':
+                sp.numero_reception_formulaire,
+            'intitule':
+                sp.intitule_sous_projet,
+            'paysage':
+                sp.paysage.nom if sp.paysage else '-',
+            'wilaya':
+                sp.wilaya.nom if sp.wilaya else '-',
+            'motif_general':
+                sp.motif_comite or 'Non renseigné',
+            'note_comite': nb_preselectionnes,
+            'nb_rejetes': nb_rejetes,
+            'nb_preselectionnes': nb_preselectionnes,
+            'criteres': criteres,
+        })
+
+    context = {
+        'lignes': lignes,
+        'total_dossiers': len(lignes),
+        'paysages_disponibles': paysages_disponibles,
+        'selected_paysage_id': selected_paysage_id,
+        'user_name': request.session.get('user_name'),
+        'user_role': request.session.get('user_role'),
+        'user_wilaya_nom': request.session.get(
+            'user_wilaya_nom'
+        ),
+    }
+
+    return render(
+        request,
+        'formulaire/rapport_dossiers_rejetes.html',
+        context
+    )

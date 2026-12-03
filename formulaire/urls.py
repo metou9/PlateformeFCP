@@ -112,5 +112,10 @@ path(
     views.admin_historique_preselection,
     name='admin_historique_preselection'
 ),
+path(
+    'rapport-dossiers-rejetes/',
+    views.rapport_dossiers_rejetes,
+    name='rapport_dossiers_rejetes'
+),
 
 ]
