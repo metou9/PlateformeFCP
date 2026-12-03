@@ -287,7 +287,7 @@ Rapport des dossiers rejetés - PADISAM
                     </div>
 
                     <h5 class="mt-4">
-                        Évaluation détaillée du comité
+                        Critères rejetés par le comité
                     </h5>
 
                     <div class="table-responsive">
@@ -306,54 +306,20 @@ Rapport des dossiers rejetés - PADISAM
 
                             <tbody>
 
-                                {% for c in ligne.criteres %}
-
-                                <tr>
-
-                                    <td>
-                                        {{ c.numero_critere }}
-                                    </td>
-
-                                    <td>{{ c.critere }}</td>
-
-                                    <td>
-
+                                {% if ligne.nb_rejetes %}
+                                    {% for c in ligne.criteres %}
                                         {% if c.decision_comite == 'rejete' %}
-
-                                        <span class="badge bg-danger">
-                                            Rejeté
-                                        </span>
-
-                                        {% elif c.decision_comite == 'preselectionne' %}
-
-                                        <span class="badge bg-success">
-                                            Présélectionné
-                                        </span>
-
-                                        {% else %}
-
-                                        <span class="badge bg-secondary">
-                                            {{ c.get_decision_comite_display|default:"Non renseigné" }}
-                                        </span>
-
+                                        <tr>
+                                            <td>{{ c.numero_critere }}</td>
+                                            <td dir="auto">{{ c.critere }}</td>
+                                            <td><span class="badge bg-danger">Rejeté</span></td>
+                                            <td class="motif-general" dir="auto">{{ c.motif_comite|default:"Non renseigné" }}</td>
+                                        </tr>
                                         {% endif %}
-
-                                    </td>
-
-                                    <td class="motif-general" dir="auto">{{ c.motif_comite|default:"Non renseigné" }}</td>
-
-                                </tr>
-
-                                {% empty %}
-
-                                <tr>
-                                    <td colspan="4"
-                                        class="text-center">
-                                        Aucun critère enregistré.
-                                    </td>
-                                </tr>
-
-                                {% endfor %}
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="4" class="text-center">Aucun critère rejeté enregistré.</td></tr>
+                                {% endif %}
 
                             </tbody>
 
